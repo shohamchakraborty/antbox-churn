@@ -1,0 +1,4 @@
+policy,low_95,median,high_95
+A. Heuristic,-3900.0,-3900.0,-3900.0
+B. Churn-only,-3398.32,-3251.91,-3094.93
+C. Expected value,1617.14,3379.87,5424.84

@@ -1,0 +1,10 @@
+step,rows,revenue_gbp
+Raw rows,1067371,19287250.568
+Sheet overlap: invoice exported twice,-22523,-377488.45
+Missing Customer ID,-235287,-2566093.08
+"Not a product (postage, fees, manual, tests)",-3652,68225.709
+Zero price,-61,0.0
+Exact duplicate line on one invoice,-11665,-53302.04
+Cancellation with no earlier sale in the data,-1585,31271.09
+Part of a cancellation larger than its sale (value only),0,2859.52
+Clean ledger,792598,16392723.317
