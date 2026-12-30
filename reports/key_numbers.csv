@@ -1,0 +1,8 @@
+number,value
+expected_net_profit,7233.0179
+achieved_net_profit,3484.7895
+gross_gain,7384.7895
+largest_single_customer_gain,562.4662
+break_even_save_rate,0.132
+predicted_churn,0.504
+actual_churn,0.353

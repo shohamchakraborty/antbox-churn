@@ -1,0 +1,61 @@
+comparison,feature,psi,ks,ks_p
+2010-09-15 vs its training data,recency,0.1262,0.1261,0.0
+2010-09-15 vs its training data,orders_180,0.0108,0.0441,0.0223
+2010-09-15 vs its training data,log_spend_180,0.0119,0.0389,0.0609
+2010-09-15 vs its training data,log_spend_90,0.1134,0.123,0.0
+2010-09-15 vs its training data,log_products,0.0048,0.0257,0.4265
+2010-09-15 vs its training data,days_since_first,0.2278,0.1841,0.0
+2010-09-15 vs its training data,cancel_rate,0.0033,0.0155,0.9411
+2010-09-15 vs its training data,is_repeat,0.1079,0.1366,0.0
+2010-09-15 vs its training data,is_uk,0.0023,0.0124,0.9933
+2010-09-15 vs its training data,churn rate (change),,-0.1287,
+2010-12-14 vs its training data,recency,0.0555,0.0544,0.0
+2010-12-14 vs its training data,orders_180,0.0041,0.0184,0.5319
+2010-12-14 vs its training data,log_spend_180,0.0061,0.0227,0.2752
+2010-12-14 vs its training data,log_spend_90,0.0294,0.0796,0.0
+2010-12-14 vs its training data,log_products,0.0064,0.0308,0.0531
+2010-12-14 vs its training data,days_since_first,0.0914,0.1037,0.0
+2010-12-14 vs its training data,cancel_rate,0.0036,0.03,0.0647
+2010-12-14 vs its training data,is_repeat,0.008,0.0365,0.0123
+2010-12-14 vs its training data,is_uk,0.0003,0.0043,1.0
+2010-12-14 vs its training data,churn rate (change),,0.2293,
+2011-03-14 vs its training data,recency,0.4798,0.3195,0.0
+2011-03-14 vs its training data,orders_180,0.0017,0.016,0.6582
+2011-03-14 vs its training data,log_spend_180,0.0071,0.0269,0.0994
+2011-03-14 vs its training data,log_spend_90,0.3939,0.3019,0.0
+2011-03-14 vs its training data,log_products,0.0052,0.0277,0.0838
+2011-03-14 vs its training data,days_since_first,0.5647,0.2843,0.0
+2011-03-14 vs its training data,cancel_rate,0.0018,0.0137,0.8318
+2011-03-14 vs its training data,is_repeat,0.1294,0.1254,0.0
+2011-03-14 vs its training data,is_uk,0.0008,0.0075,0.9998
+2011-03-14 vs its training data,churn rate (change),,0.0187,
+2011-06-12 vs its training data,recency,0.055,0.0389,0.0046
+2011-06-12 vs its training data,orders_180,0.0381,0.0934,0.0
+2011-06-12 vs its training data,log_spend_180,0.0275,0.0764,0.0
+2011-06-12 vs its training data,log_spend_90,0.0039,0.0185,0.4929
+2011-06-12 vs its training data,log_products,0.0354,0.076,0.0
+2011-06-12 vs its training data,days_since_first,0.4694,0.0975,0.0
+2011-06-12 vs its training data,cancel_rate,0.0076,0.0445,0.0007
+2011-06-12 vs its training data,is_repeat,0.0396,0.0697,0.0
+2011-06-12 vs its training data,is_uk,0.0035,0.0166,0.6314
+2011-06-12 vs its training data,churn rate (change),,-0.0239,
+2011-09-10 vs its training data,recency,0.0326,0.0719,0.0
+2011-09-10 vs its training data,orders_180,0.0053,0.0306,0.0342
+2011-09-10 vs its training data,log_spend_180,0.0084,0.0418,0.001
+2011-09-10 vs its training data,log_spend_90,0.023,0.0704,0.0
+2011-09-10 vs its training data,log_products,0.0116,0.0403,0.0017
+2011-09-10 vs its training data,days_since_first,0.0449,0.0796,0.0
+2011-09-10 vs its training data,cancel_rate,0.01,0.0383,0.0034
+2011-09-10 vs its training data,is_repeat,0.0677,0.0846,0.0
+2011-09-10 vs its training data,is_uk,0.0039,0.0179,0.487
+2011-09-10 vs its training data,churn rate (change),,-0.1451,
+Q4 history vs rest of year,recency,0.132,0.1434,0.0
+Q4 history vs rest of year,orders_180,0.0026,0.0198,0.2636
+Q4 history vs rest of year,log_spend_180,0.0051,0.0326,0.0084
+Q4 history vs rest of year,log_spend_90,0.12,0.1475,0.0
+Q4 history vs rest of year,log_products,0.0077,0.0369,0.0018
+Q4 history vs rest of year,days_since_first,0.1385,0.1589,0.0
+Q4 history vs rest of year,cancel_rate,0.0011,0.0095,0.9729
+Q4 history vs rest of year,is_repeat,0.0172,0.0488,0.0
+Q4 history vs rest of year,is_uk,0.0007,0.007,0.9996
+Q4 history vs rest of year,churn rate (change),,0.1991,

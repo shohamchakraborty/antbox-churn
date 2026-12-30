@@ -4,7 +4,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from . import clean, config as c, download
+from . import clean, config as c, download, stretch
 from .backtest import DAY, folds, late_cancelled_rows, snapshot
 from .model import ChurnModel, RecencyRule, reliability, score
 from .policy import POLICIES, choose, outcome
@@ -30,6 +30,11 @@ def evaluate(snaps):
         alt = test.assign(p_churn=test.p_rule)
         policies.append({"test_cutoff": test_cut.date(), "policy": "Check: C with recency rule",
                          "budget": budget, **outcome(test, choose(alt, "C", budget, *args), *args)})
+        # And does it need any churn estimate at all? Just contact the biggest recent spenders.
+        top = np.zeros(len(test), bool)
+        top[np.argsort(-test.spend_90.to_numpy(), kind="stable")[:round(len(test) * c.BUDGET_SHARE)]] = True
+        policies.append({"test_cutoff": test_cut.date(), "policy": "Check: biggest spenders",
+                         "budget": budget, **outcome(test, top, *args)})
         preds[test_cut] = test
     return pd.DataFrame(metrics), pd.DataFrame(policies), preds, model
 
@@ -73,6 +78,14 @@ def main():
     cols = ["country", "recency", "orders_known", "spend_90", "spend_180", "is_repeat",
             "is_wholesale", "churned", "p_rule", "p_churn"]
     last[cols].round(6).to_csv(c.PROCESSED / "test_predictions.csv")
+
+    stretch.active_rule(sales, links).round(4).to_csv(c.REPORTS / "active_rule.csv", index=False)
+    stretch.key_numbers(last).round(4).to_csv(c.REPORTS / "key_numbers.csv")
+    stretch.drift(snaps).round(4).to_csv(c.REPORTS / "drift.csv", index=False)
+    stretch.slices(preds).round(4).to_csv(c.REPORTS / "slices.csv", index=False)
+    grid = stretch.breakeven_grid(last)
+    grid.round(2).to_csv(c.REPORTS / "breakeven.csv")
+    stretch.heatmap(grid, c.REPORTS / "breakeven.png", plt)
 
     fig, ax = plt.subplots(figsize=(6, 5.4))
     ax.plot([0, 1], [0, 1], "--", color="#999999", lw=1, label="Perfect")
