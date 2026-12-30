@@ -19,28 +19,38 @@ WHO = {"A": "Contacts the customers who have gone longest without ordering.",
 st.set_page_config(page_title="Customers worth saving", layout="wide")
 
 
-GREEN, RED, PURPLE = "#15803d", "#b91c1c", "#5b2a86"
+TEAL, CORAL, GREY = "#2dd4bf", "#f28b7d", "#8fa3a5"
 st.html("""<style>
-.block-container {max-width: 1120px; padding-top: 4.5rem;}
-.hero {background: #3b1a5a; color: #fff; border-radius: 14px; padding: 2rem 2.2rem; line-height: 1.55;}
-.hero h1 {color: #fff; font-size: 2.3rem; line-height: 1.15; margin: 0 0 .8rem; padding: 0;}
-.hero p {color: #eee6f6; font-size: 1.08rem; margin: 0 0 .5rem; max-width: 46rem;}
-.hero b {color: #ffd479;}
-h2 {color: #3b1a5a !important;}
-.st-key-settings {background: #f4eefa; border-radius: 14px; padding: 1.2rem 1.4rem;}
-[class*="st-key-card_"] {border-radius: 14px; padding: 1.1rem 1.2rem; height: 100%;}
-.st-key-card_win {background: #ecfdf3; border: 2px solid #15803d;}
-[class*="st-key-card_lose"] {background: #fdf3f2; border: 1px solid #f0cfcc;}
-[class*="st-key-card_other"] {background: #f8f7fa; border: 1px solid #ddd6e6;}
-.tag {display: inline-block; border-radius: 6px; padding: .1rem .55rem; font-size: .85rem;
-      font-weight: 600; color: #fff;}
+[data-testid="stMain"], html {scroll-behavior: smooth;}
+@media (prefers-reduced-motion: reduce) {[data-testid="stMain"], html {scroll-behavior: auto;}}
+#offer, #compare, #customer, #trust {scroll-margin-top: 8rem !important;}
+[data-testid="stHeader"] {background: #090d0e;}
+.block-container {max-width: 1120px; padding-top: 4.5rem; padding-bottom: 6rem;}
+.hero h1 {font-size: 2.9rem; line-height: 1.1; margin: 0 0 1rem; padding: 0; color: #fff;}
+.hero p {color: #b9c8c9; font-size: 1.1rem; line-height: 1.6; margin: 0 0 .6rem; max-width: 46rem;}
+.hero b {color: #2dd4bf;}
+[data-testid="stElementContainer"]:has(.nav) {position: sticky; top: 3.6rem; z-index: 50;}
+.nav {display: flex; gap: .4rem; background: #090d0e; border-bottom: 1px solid #223134; padding: .6rem 0;
+      overflow-x: auto;}
+.nav a {color: #b9c8c9; text-decoration: none; padding: .35rem .8rem; border-radius: 8px;
+        white-space: nowrap; transition: background .2s, color .2s;}
+.nav a:hover, .nav a:focus-visible {background: #14302f; color: #2dd4bf;}
+.st-key-settings {background: #121a1c; border-radius: 14px; padding: 1.2rem 1.4rem;}
+[class*="st-key-card_"] {background: #121a1c; border: 1px solid #223134; border-radius: 14px;
+                         padding: 1.1rem 1.2rem; height: 100%;}
+.st-key-card_win {background: #0d2625; border-color: #2dd4bf;}
+.tag {display: inline-block; border-radius: 6px; padding: .1rem .55rem; font-size: .85rem; font-weight: 600;}
 .big {font-size: 2.3rem; font-weight: 700; line-height: 1.2;}
-.small {font-size: .92rem; color: #55505c;}
-.row {display: flex; justify-content: space-between; border-top: 1px solid rgba(0,0,0,.09);
-      padding: .38rem 0; color: #2b2730;}
-.verdict {border-radius: 14px; color: #fff; padding: 1.2rem 1.4rem;}
+.small {font-size: .92rem; color: #a3b4b6;}
+.row {display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,.1);
+      padding: .38rem 0;}
+.banner {background: #0d2625; color: #e8f1f0; border-radius: 10px; padding: .9rem 1.2rem; font-size: 1.05rem;}
+.banner b {color: #2dd4bf;}
+.verdict {border-radius: 14px; padding: 1.2rem 1.4rem;}
 .verdict .big {font-size: 2.6rem;}
-.verdict .row {color: #fff; border-color: rgba(255,255,255,.3);}
+.verdict.yes {background: #2dd4bf; color: #04201d;}
+.verdict.yes .row {border-color: rgba(4,32,29,.25);}
+.verdict.no {background: #1b2628;}
 </style>""")
 
 
@@ -49,7 +59,8 @@ def load():
     read = lambda name: pd.read_csv(REPORTS / f"{name}.csv")  # noqa: E731
     return (pd.read_csv(ROOT / "data/processed/test_predictions.csv"), read("policy_results"),
             read("model_metrics"), read("slices"), read("profit_interval").set_index("policy"),
-            read("key_numbers").set_index("number").value)
+            read("key_numbers").set_index("number").value,
+            read("breakeven"), read("reliability"))
 
 
 def pounds(x, digits=0):
@@ -60,7 +71,7 @@ def reset():
     st.session_state.update(DEFAULTS)
 
 
-df, history, metrics, slices, interval, key = load()
+df, history, metrics, slices, interval, key, breakeven, reliability = load()
 for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
 
@@ -71,9 +82,11 @@ to send one to everybody. This page compares <b>three ways to choose who gets th
 how much money each would have made.</p>
 <p>The choices are made as if today were <b>10 September 2011</b>, for {len(df):,} active customers.
 Each is then checked against who really ordered in the following 90 days.</p></div>""")
+st.html("""<nav class="nav"><a href="#offer">1. Set up</a><a href="#compare">2. Compare</a>
+<a href="#customer">3. Look up</a><a href="#trust">4. Can you trust this?</a></nav>""")
 
 # ---------- 1. Settings ----------
-st.header("1. Set up the offer")
+st.header("1. Set up the offer", anchor="offer")
 st.write("Move any slider and everything below updates. The starting values come from the assignment brief.")
 panel = st.container(key="settings")
 s1, s2, s3, s4 = panel.columns(4)
@@ -93,12 +106,12 @@ results = {k: outcome(df, picks[k], *args) for k in POLICIES}
 best = max(results, key=lambda k: results[k]["net_profit"])
 
 # ---------- 2. Comparison ----------
-st.header("2. Compare the three ways to choose")
+st.header("2. Compare the three ways to choose", anchor="compare")
 r = results[best]
 any_profit = r["net_profit"] > 0
 if any_profit:
-    st.success(f"**Best choice: {POLICIES[best]}.** It contacts {r['contacted']:,} customers, "
-               f"spends {pounds(r['cost'])} and makes **{pounds(r['net_profit'])}** after costs.")
+    st.html(f"""<div class="banner"><b>Best choice: {POLICIES[best]}.</b> It contacts {r['contacted']:,}
+customers, spends {pounds(r['cost'])} and makes <b>{pounds(r['net_profit'])}</b> after costs.</div>""")
 else:
     st.warning("**No option makes money at these settings.** The best choice is not to send the offer.")
 for col, (k, name) in zip(st.columns(3), POLICIES.items()):
@@ -106,12 +119,12 @@ for col, (k, name) in zip(st.columns(3), POLICIES.items()):
     profit = r["net_profit"]
     win = any_profit and k == best
     kind = "win" if win else f"lose_{k}" if profit < 0 else f"other_{k}"
-    color = GREEN if profit > 0 else RED if profit < 0 else "#55505c"
-    tag = (f'<span class="tag" style="background:{GREEN}">Best choice</span>' if win else
-           f'<span class="tag" style="background:{RED}">Loses money</span>' if profit < 0 else
-           '<span class="tag" style="background:#55505c">Not the best</span>')
+    color = TEAL if profit > 0 else CORAL if profit < 0 else GREY
+    tag = ('<span class="tag" style="background:#2dd4bf;color:#04201d">Best choice</span>' if win else
+           f'<span class="tag" style="background:#2b1c1b;color:{CORAL}">Loses money</span>' if profit < 0 else
+           '<span class="tag" style="background:#223134;color:#c9d6d7">Not the best</span>')
     with col.container(key=f"card_{kind}"):
-        st.html(f"""{tag}<div style="font-size:1.25rem;font-weight:700;margin:.5rem 0 .2rem;color:#2b2730">{name}</div>
+        st.html(f"""{tag}<div style="font-size:1.25rem;font-weight:700;margin:.5rem 0 .2rem">{name}</div>
 <div class="small" style="min-height:2.9rem">{WHO[k]}</div>
 <div class="small" style="margin-top:.7rem">Net profit</div>
 <div class="big" style="color:{color};margin-bottom:.7rem">{pounds(profit)}</div>
@@ -124,7 +137,7 @@ if best == "C" and results["C"]["net_profit"] > 0:
         "earns little. C looks for customers whose loss would really cost money.")
 
 # ---------- 3. One customer ----------
-st.header("3. Look up one customer")
+st.header("3. Look up one customer", anchor="customer")
 df = df.assign(ev=expected_value(df, *args), target=picks["C"])
 info = df.set_index("customer_id")
 at_start = expected_value(df, DEFAULTS["cost"], DEFAULTS["margin"] / 100, DEFAULTS["save"] / 100)
@@ -135,7 +148,7 @@ cid = st.selectbox("Pick a customer, or type a customer ID", ids,
 r = info.loc[cid]
 spend = max(r.spend_90, 0)
 left, right = st.columns([1, 2])
-left.html(f"""<div class="verdict" style="background:{GREEN if r.target else '#6b6472'}">
+left.html(f"""<div class="verdict {'yes' if r.target else 'no'}">
 <div>Option C says</div><div class="big">{'Target' if r.target else 'Skip'}</div>
 <div class="row" style="margin-top:.8rem"><span>Chance of leaving</span><b>{r.p_churn:.0%}</b></div>
 <div class="row"><span>Expected value</span><b>{pounds(r.ev, 2)}</b></div></div>""")
@@ -167,7 +180,7 @@ st.download_button(f"Download option C's list ({len(targets):,} customers)", tar
                    "customers_to_contact.csv", "text/csv")
 
 # ---------- 4. Evidence ----------
-st.header("4. Can you trust this?")
+st.header("4. Can you trust this?", anchor="trust")
 st.write("These results use the starting values and don't change with the sliders.")
 t1, t2, t3, t4, t5 = st.tabs(["Other time periods", "What could go wrong", "Who it works for",
                               "How it was built", "Words explained"])
@@ -185,7 +198,7 @@ with t1:
         y=alt.Y("net_profit:Q", title="Net profit (£)", axis=alt.Axis(format=",.0f")),
         color=alt.Color("policy:N", title=None, legend=alt.Legend(orient="top"),
                         scale=alt.Scale(domain=list(POLICIES.values()),
-                                        range=["#d97706", "#b9a3cf", PURPLE])),
+                                        range=["#5d7073", "#a9babc", TEAL])),
         tooltip=[alt.Tooltip("policy", title="Option"), alt.Tooltip("period", title="Period starting"),
                  alt.Tooltip("net_profit", title="Net profit (£)", format=",.0f")],
     ).properties(height=320), width="stretch")
@@ -210,10 +223,38 @@ with t2:
         f"- **The model is too gloomy before Christmas.** It expected {key.predicted_churn:.0%} to leave "
         f"and {key.actual_churn:.0%} did. Use the chance of leaving to rank customers, not as an exact figure.")
     a, b = st.columns(2)
-    a.image(str(REPORTS / "breakeven.png"), caption="Orange loses money, purple makes money. "
-            "The starting values are 30% margin and 25% save rate.")
-    b.image(str(REPORTS / "reliability.png"), caption="Points below the dashed line mean the model "
-            "predicted more leaving than really happened.")
+    grid = breakeven.melt("margin", var_name="save", value_name="profit").astype(float)
+    grid["label"] = (grid.profit / 1000).map("{:+.1f}k".format)
+    base = alt.Chart(grid).encode(
+        x=alt.X("save:O", title="Save rate", axis=alt.Axis(format=".0%", labelAngle=0)),
+        y=alt.Y("margin:O", title="Profit margin", axis=alt.Axis(format=".0%")))
+    top = grid.profit.max()
+    a.markdown("**What if the save rate or margin is different?**")
+    a.altair_chart((base.mark_rect().encode(
+        color=alt.Color("profit:Q", legend=None, scale=alt.Scale(
+            domain=[grid.profit.min(), 0, top], range=["#b84a3c", "#141d1f", TEAL],
+            interpolate="rgb")),
+        tooltip=[alt.Tooltip("profit", title="Net profit (£)", format=",.0f")])
+        + base.mark_text(fontSize=12).encode(
+            text="label", color=alt.condition(alt.datum.profit > .6 * top, alt.value("#04201d"),
+                                              alt.value("#e8f1f0")))).properties(height=300), width="stretch")
+    a.caption("Net profit in thousands of pounds for option C's list. Red loses money, teal makes money. "
+              "The starting values are 30% margin and 25% save rate.")
+    b.markdown("**Did as many leave as the model predicted?**")
+    axis = alt.Axis(format=".0%", tickCount=5)
+    unit = alt.Scale(domain=[0, 1])
+    line = alt.Chart(pd.DataFrame({"v": [0, 1]})).mark_line(strokeDash=[5, 5], color=GREY).encode(
+        x=alt.X("v:Q", title="Predicted to leave", scale=unit, axis=axis),
+        y=alt.Y("v:Q", title="Really left", scale=unit, axis=axis))
+    dots = alt.Chart(reliability).mark_line(point=alt.OverlayMarkDef(size=60)).encode(
+        x="predicted:Q", y="actual:Q",
+        color=alt.Color("model:N", title=None, legend=alt.Legend(orient="top"), scale=alt.Scale(
+            domain=["Logistic regression", "Recency rule"], range=[TEAL, "#a9babc"])),
+        tooltip=[alt.Tooltip("model"), alt.Tooltip("predicted", format=".0%"),
+                 alt.Tooltip("actual", format=".0%"), alt.Tooltip("customers", format=",")])
+    b.altair_chart((line + dots).properties(height=300), width="stretch")
+    b.caption("The dashed line is a perfect prediction. Points below it mean the model predicted more "
+              "leaving than really happened.")
 with t3:
     last = slices[slices.test_cutoff == slices.test_cutoff.max()]
     st.dataframe(last[["slice", "customers", "actual_churn", "predicted_churn", "roc_auc", "net_profit_c"]]
