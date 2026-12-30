@@ -1,6 +1,7 @@
 """Live app on pre-computed results. Run: streamlit run app/streamlit_app.py"""
 import sys
 from pathlib import Path
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -16,6 +17,31 @@ WHO = {"A": "Contacts the customers who have gone longest without ordering.",
        "C": "Weighs the chance of leaving against how much the customer spends."}
 
 st.set_page_config(page_title="Customers worth saving", layout="wide")
+
+
+GREEN, RED, PURPLE = "#15803d", "#b91c1c", "#5b2a86"
+st.html("""<style>
+.block-container {max-width: 1120px; padding-top: 4.5rem;}
+.hero {background: #3b1a5a; color: #fff; border-radius: 14px; padding: 2rem 2.2rem; line-height: 1.55;}
+.hero h1 {color: #fff; font-size: 2.3rem; line-height: 1.15; margin: 0 0 .8rem; padding: 0;}
+.hero p {color: #eee6f6; font-size: 1.08rem; margin: 0 0 .5rem; max-width: 46rem;}
+.hero b {color: #ffd479;}
+h2 {color: #3b1a5a !important;}
+.st-key-settings {background: #f4eefa; border-radius: 14px; padding: 1.2rem 1.4rem;}
+[class*="st-key-card_"] {border-radius: 14px; padding: 1.1rem 1.2rem; height: 100%;}
+.st-key-card_win {background: #ecfdf3; border: 2px solid #15803d;}
+[class*="st-key-card_lose"] {background: #fdf3f2; border: 1px solid #f0cfcc;}
+[class*="st-key-card_other"] {background: #f8f7fa; border: 1px solid #ddd6e6;}
+.tag {display: inline-block; border-radius: 6px; padding: .1rem .55rem; font-size: .85rem;
+      font-weight: 600; color: #fff;}
+.big {font-size: 2.3rem; font-weight: 700; line-height: 1.2;}
+.small {font-size: .92rem; color: #55505c;}
+.row {display: flex; justify-content: space-between; border-top: 1px solid rgba(0,0,0,.09);
+      padding: .38rem 0; color: #2b2730;}
+.verdict {border-radius: 14px; color: #fff; padding: 1.2rem 1.4rem;}
+.verdict .big {font-size: 2.6rem;}
+.verdict .row {color: #fff; border-color: rgba(255,255,255,.3);}
+</style>""")
 
 
 @st.cache_data
@@ -39,19 +65,18 @@ for name, value in DEFAULTS.items():
     st.session_state.setdefault(name, value)
 
 # ---------- What this is ----------
-st.title("Which customers are worth saving?")
-st.markdown(
-    "An online shop wants to send an offer to customers who are about to stop buying, but it can't "
-    "afford to send one to everybody. This page compares **three ways to choose who gets the offer** "
-    "and shows how much money each would have made.")
-st.markdown(
-    f"The choices are made as if today were **10 September 2011**, for {len(df):,} active customers. "
-    "Each is then checked against who really ordered in the following 90 days.")
+st.html(f"""<div class="hero"><h1>Which customers are worth saving?</h1>
+<p>An online shop wants to send an offer to customers who are about to stop buying, but it can't afford
+to send one to everybody. This page compares <b>three ways to choose who gets the offer</b> and shows
+how much money each would have made.</p>
+<p>The choices are made as if today were <b>10 September 2011</b>, for {len(df):,} active customers.
+Each is then checked against who really ordered in the following 90 days.</p></div>""")
 
 # ---------- 1. Settings ----------
 st.header("1. Set up the offer")
 st.write("Move any slider and everything below updates. The starting values come from the assignment brief.")
-s1, s2, s3, s4 = st.columns(4)
+panel = st.container(key="settings")
+s1, s2, s3, s4 = panel.columns(4)
 budget = s1.slider("Total budget (£)", 0, 15000, step=100, key="budget")
 s1.caption("The most you can spend on offers in 90 days.")
 cost = s2.slider("Cost of one offer (£)", 1, 50, key="cost")
@@ -60,7 +85,7 @@ margin = s3.slider("Profit margin (%)", 5, 80, key="margin") / 100
 s3.caption("How much of each sale is profit.")
 save = s4.slider("Save rate (%)", 1, 60, key="save") / 100
 s4.caption("Of the customers about to leave, how many the offer keeps. This is a guess.")
-st.button("Reset to starting values", on_click=reset)
+panel.button("Reset to starting values", on_click=reset)
 
 args = (cost, margin, save)
 picks = {k: choose(df, k, budget, *args) for k in POLICIES}
@@ -70,20 +95,29 @@ best = max(results, key=lambda k: results[k]["net_profit"])
 # ---------- 2. Comparison ----------
 st.header("2. Compare the three ways to choose")
 r = results[best]
-if r["net_profit"] > 0:
+any_profit = r["net_profit"] > 0
+if any_profit:
     st.success(f"**Best choice: {POLICIES[best]}.** It contacts {r['contacted']:,} customers, "
                f"spends {pounds(r['cost'])} and makes **{pounds(r['net_profit'])}** after costs.")
 else:
     st.warning("**No option makes money at these settings.** The best choice is not to send the offer.")
 for col, (k, name) in zip(st.columns(3), POLICIES.items()):
     r = results[k]
-    with col.container(border=True):
-        st.markdown(f"**{name}**")
-        st.caption(WHO[k])
-        st.metric("Net profit", pounds(r["net_profit"]))
-        st.markdown(f"- Contacted: **{r['contacted']:,}** customers\n"
-                    f"- Really about to leave: **{r['were_leaving']:,}** of them\n"
-                    f"- Return on money spent (ROI): **{r['roi']:.0%}**")
+    profit = r["net_profit"]
+    win = any_profit and k == best
+    kind = "win" if win else f"lose_{k}" if profit < 0 else f"other_{k}"
+    color = GREEN if profit > 0 else RED if profit < 0 else "#55505c"
+    tag = (f'<span class="tag" style="background:{GREEN}">Best choice</span>' if win else
+           f'<span class="tag" style="background:{RED}">Loses money</span>' if profit < 0 else
+           '<span class="tag" style="background:#55505c">Not the best</span>')
+    with col.container(key=f"card_{kind}"):
+        st.html(f"""{tag}<div style="font-size:1.25rem;font-weight:700;margin:.5rem 0 .2rem;color:#2b2730">{name}</div>
+<div class="small" style="min-height:2.9rem">{WHO[k]}</div>
+<div class="small" style="margin-top:.7rem">Net profit</div>
+<div class="big" style="color:{color};margin-bottom:.7rem">{pounds(profit)}</div>
+<div class="row"><span>Customers contacted</span><b>{r['contacted']:,}</b></div>
+<div class="row"><span>Really about to leave</span><b>{r['were_leaving']:,}</b></div>
+<div class="row"><span>Return on spend (ROI)</span><b>{r['roi']:.0%}</b></div>""")
 if best == "C" and results["C"]["net_profit"] > 0:
     st.markdown(
         "**Why does C win?** A and B mostly find people who had almost stopped spending, so keeping them "
@@ -101,10 +135,10 @@ cid = st.selectbox("Pick a customer, or type a customer ID", ids,
 r = info.loc[cid]
 spend = max(r.spend_90, 0)
 left, right = st.columns([1, 2])
-with left.container(border=True):
-    st.metric("Decision (option C)", "Target" if r.target else "Skip")
-    st.metric("Chance of leaving", f"{r.p_churn:.0%}")
-    st.metric("Expected value", pounds(r.ev, 2))
+left.html(f"""<div class="verdict" style="background:{GREEN if r.target else '#6b6472'}">
+<div>Option C says</div><div class="big">{'Target' if r.target else 'Skip'}</div>
+<div class="row" style="margin-top:.8rem"><span>Chance of leaving</span><b>{r.p_churn:.0%}</b></div>
+<div class="row"><span>Expected value</span><b>{pounds(r.ev, 2)}</b></div></div>""")
 with right:
     st.markdown("**How the decision is made**")
     st.markdown(
@@ -142,6 +176,19 @@ with t1:
     h = history.assign(policy=history.policy.replace({
         "Check: biggest spenders": "Simple check: biggest spenders",
         "Check: C with recency rule": "Simple check: C without the model"}))
+    bars = h[h.policy.isin(POLICIES.values())].assign(
+        period=pd.to_datetime(h.test_cutoff).dt.strftime("%d %b %Y"))
+    st.altair_chart(alt.Chart(bars).mark_bar().encode(
+        x=alt.X("period:N", title="90-day period starting", axis=alt.Axis(labelAngle=0),
+                sort=list(bars.period.unique())),
+        xOffset="policy:N",
+        y=alt.Y("net_profit:Q", title="Net profit (£)", axis=alt.Axis(format=",.0f")),
+        color=alt.Color("policy:N", title=None, legend=alt.Legend(orient="top"),
+                        scale=alt.Scale(domain=list(POLICIES.values()),
+                                        range=["#d97706", "#b9a3cf", PURPLE])),
+        tooltip=[alt.Tooltip("policy", title="Option"), alt.Tooltip("period", title="Period starting"),
+                 alt.Tooltip("net_profit", title="Net profit (£)", format=",.0f")],
+    ).properties(height=320), width="stretch")
     table = h.pivot(index="test_cutoff", columns="policy", values="net_profit")
     table.index.name = "Period starting"
     st.dataframe(table.style.format(pounds))
